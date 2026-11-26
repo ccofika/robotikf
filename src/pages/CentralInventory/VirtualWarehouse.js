@@ -5,6 +5,7 @@ import { PageHead, Toolbar, Panel, Stat } from '../../security/sx/layout';
 import { Select, Choice, SearchField } from '../../security/sx/forms';
 import { ColumnMenu } from '../../montaza/ui';
 import equipmentData from '../../data/virtual_warehouse_equipment.json';
+import { serialIncludes } from '../../utils/serialNumber';
 import './EquipmentList.mx.css';
 
 // Oprema iz JSON fajla - Vladimir Milovanović oprema
@@ -71,7 +72,7 @@ const VirtualWarehouse = () => {
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase();
       filtered = filtered.filter(item =>
-        item.serialNumber.toLowerCase().includes(searchLower) ||
+        serialIncludes(item.serialNumber, searchTerm) ||
         item.description.toLowerCase().includes(searchLower)
       );
     }

@@ -13,7 +13,7 @@ const COLUMNS = [
   ['Tehnicar 2', 'ime drugog tehničara (opciono)'],
   ['Tim', null],
   ['Područje', 'područje/opština gde se izvodi intervencija'],
-  ['Početak instalacije', 'format: dd/mm/yyyy hh:mm'],
+  ['Početak instalacije', 'format: dd/mm/yyyy hh:mm (čita se i datum koji Excel sam prepozna)'],
   ['Tehnologija', 'HFC, GPON, itd.'],
   ['TIS ID korisnika', 'jedinstveni ID korisnika'],
   ['Adresa korisnika', 'puna adresa'],
@@ -86,7 +86,14 @@ const WorkOrdersUpload = () => {
       
       const duplicateMessage = duplicates?.length > 0 ? ` (${duplicates.length} duplikat${duplicates.length === 1 ? '' : 'a'} preskočen${duplicates.length === 1 ? '' : 'o'})` : '';
       setSuccessMessage(`Uspešno dodato ${newWorkOrders?.length || 0} radnih naloga i ${newUsers?.length || 0} novih korisnika!${duplicateMessage}`);
-      toast.success('Uspešno dodavanje radnih naloga!');
+      // Red sa greškom (npr. nečitljiv datum) se ne uvozi, pa to mora da se vidi odmah, ne tek u listi ispod
+      const skippedRows = errors?.length || 0;
+      if (skippedRows > 0) {
+        setError(`Nije uvezeno redova: ${skippedRows}. Pogledajte greške ispod, ispravite fajl i učitajte ga ponovo (nalozi koji su već uvezeni preskaču se kao duplikati).`);
+        toast.error(`Nije uvezeno redova: ${skippedRows}`);
+      } else {
+        toast.success('Uspešno dodavanje radnih naloga!');
+      }
       setFile(null);
       
       // Resetuj input polje za fajl

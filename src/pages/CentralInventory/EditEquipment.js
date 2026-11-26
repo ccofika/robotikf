@@ -156,7 +156,8 @@ const EditEquipment = () => {
       navigate('/equipment');
     } catch (error) {
       console.error('Greška pri izmeni opreme:', error);
-      toast.error('Neuspešna izmena opreme!');
+      // Razlog sa servera (npr. serijski broj već postoji), da se vidi i bez gledanja u formu
+      toast.error(error.response?.data?.error || 'Neuspešna izmena opreme!');
       setError(error.response?.data?.error || 'Greška pri izmeni opreme. Pokušajte ponovo.');
     }
   };

@@ -9,6 +9,7 @@ import { AuthContext } from '../../context/AuthContext';
 import api, { workOrdersAPI, techniciansAPI } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { getTimRowStyle } from '../../utils/tim';
+import { serialIncludes } from '../../utils/serialNumber';
 import AIVerificationModal from '../../components/AIVerificationModal';
 import ReturnWorkOrderModal from '../../components/ReturnWorkOrderModal';
 import FancyDataTable from '../../components/fancy-table/FancyDataTable';
@@ -1354,7 +1355,7 @@ const WorkOrdersSection = () => {
           order.technicianId?.name?.toLowerCase().includes(searchLower) ||
           order.technician2Id?.name?.toLowerCase().includes(searchLower) ||
           order.equipment?.some(eq =>
-            eq.serialNumber?.toLowerCase().includes(searchLower) ||
+            serialIncludes(eq.serialNumber, searchTerm) ||
             eq.serialNumber?.slice(-4).includes(searchTerm)
           ) ||
           order.materials?.some(mat =>

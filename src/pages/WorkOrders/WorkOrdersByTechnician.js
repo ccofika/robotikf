@@ -3,6 +3,7 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Upload, RefreshCw, Eye, Trash2, UserCheck, Check, Sparkles, Wrench, Menu, UserRound, UserX, ClipboardList } from 'lucide-react';
 import { toast } from '../../utils/toast';
 import { getTimRowStyle } from '../../utils/tim';
+import { serialIncludes } from '../../utils/serialNumber';
 import { workOrdersAPI, techniciansAPI } from '../../services/api';
 import { useWorkOrderModal } from '../../context/WorkOrderModalContext';
 import AIVerificationModal from '../../components/AIVerificationModal';
@@ -499,7 +500,7 @@ const WorkOrdersByTechnician = () => {
           order.technicianId?.name?.toLowerCase().includes(searchLower) ||
           order.technician2Id?.name?.toLowerCase().includes(searchLower) ||
           order.equipment?.some(eq =>
-            eq.serialNumber?.toLowerCase().includes(searchLower) ||
+            serialIncludes(eq.serialNumber, searchTerm) ||
             eq.serialNumber?.slice(-4).includes(searchTerm)
           ) ||
           order.materials?.some(mat =>

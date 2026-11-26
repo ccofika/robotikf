@@ -7,6 +7,7 @@ import { toast } from '../../utils/toast';
 import { equipmentAPI, techniciansAPI } from '../../services/api';
 import { describeAssignment, formatAssignedAt } from '../../utils/equipmentAssignment';
 import { localYmd } from '../../utils/localDate';
+import { normalizeSerial } from '../../utils/serialNumber';
 import { Btn, Sign, Skeleton } from '../../security/sx/ui';
 import { PageHead, Toolbar, Panel, Note, Stat } from '../../security/sx/layout';
 import { Field, Input, Select, Choice, SearchField } from '../../security/sx/forms';
@@ -406,8 +407,11 @@ const EquipmentList = () => {
   const handleAddEquipment = async (e) => {
     e.preventDefault();
 
+    // Serijski broj ide u kanonskom obliku (bez razmaka, mala slova), kako se i čuva
+    const serialNumber = normalizeSerial(newEquipment.serialNumber);
+
     // Validacije
-    if (!newEquipment.category || !newEquipment.description || !newEquipment.serialNumber) {
+    if (!newEquipment.category || !newEquipment.description || !serialNumber) {
       toast.error('Sva polja su obavezna!');
       return;
     }
@@ -416,7 +420,7 @@ const EquipmentList = () => {
       const equipmentToAdd = {
         category: newEquipment.category,
         description: newEquipment.description,
-        serialNumber: newEquipment.serialNumber
+        serialNumber
       };
 
       await equipmentAPI.create(equipmentToAdd);

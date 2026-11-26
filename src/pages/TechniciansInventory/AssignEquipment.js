@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Minus } from 'lucide-react';
 import { toast } from '../../utils/toast';
 import { techniciansAPI, equipmentAPI } from '../../services/api';
 import { describeAssignment } from '../../utils/equipmentAssignment';
+import { serialIncludes } from '../../utils/serialNumber';
 import { cx, Btn, Sign, Count } from '../../security/sx/ui';
 import { PageHead, Panel, Note, Tabs } from '../../security/sx/layout';
 import { SearchField, Checkbox } from '../../security/sx/forms';
@@ -202,7 +203,7 @@ const AssignEquipment = () => {
     const searchLower = searchTerm.toLowerCase();
     return (
       (item.description && item.description.toLowerCase().includes(searchLower)) ||
-      (item.serialNumber && item.serialNumber.toLowerCase().includes(searchLower)) ||
+      serialIncludes(item.serialNumber, searchTerm) ||
       (item.category && item.category.toLowerCase().includes(searchLower))
     );
   });
@@ -212,7 +213,7 @@ const AssignEquipment = () => {
     const searchLower = searchTerm.toLowerCase();
     return (
       (item.description && item.description.toLowerCase().includes(searchLower)) ||
-      (item.serialNumber && item.serialNumber.toLowerCase().includes(searchLower)) ||
+      serialIncludes(item.serialNumber, searchTerm) ||
       (item.category && item.category.toLowerCase().includes(searchLower))
     );
   });

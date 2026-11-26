@@ -5,6 +5,7 @@ import { RefreshCw, Search, X, Eye, Package, ArrowUpRight, UserRound } from 'luc
 import { toast } from '../../utils/toast';
 import api from '../../services/api';
 import { getTimRowStyle } from '../../utils/tim';
+import { serialIncludes } from '../../utils/serialNumber';
 import { useWorkOrderModal } from '../../context/WorkOrderModalContext';
 import { cx, Btn, Sign } from '../../security/sx/ui';
 import { PageHead, Panel, Note, Stat } from '../../security/sx/layout';
@@ -257,7 +258,7 @@ const UsersList = () => {
   const isFoundByEquipment = (user) => {
     if (!debouncedSearchTerm || !user.installedEquipment) return false;
     return user.installedEquipment.some(eq =>
-      eq.serialNumber?.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+      serialIncludes(eq.serialNumber, debouncedSearchTerm) ||
       eq.category?.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
       eq.description?.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
     );

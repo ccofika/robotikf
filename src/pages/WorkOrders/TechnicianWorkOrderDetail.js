@@ -19,6 +19,7 @@ import UsedMaterialsList from './components/UsedMaterialsList';
 import InstalledEquipmentList from './components/InstalledEquipmentList';
 import './TechnicianWorkOrderDetail.mx.css';
 import { localYmd } from '../../utils/localDate';
+import { normalizeSerial, serialIncludes } from '../../utils/serialNumber';
 
 // Statusi naloga: isti natpisi, redosled i ikonice kao ranije; ton po vodiču (završen ok, nezavršen warn, odložen info, otkazan bad)
 const STATUSES = [
@@ -357,7 +358,7 @@ const TechnicianWorkOrderDetail = () => {
     }
     
     const searchFiltered = availableEquipment.filter(equipment => 
-      equipment.serialNumber?.toLowerCase().includes(searchTermValue) ||
+      serialIncludes(equipment.serialNumber, searchTermValue) ||
       equipment.description?.toLowerCase().includes(searchTermValue) ||
       equipment.category?.toLowerCase().includes(searchTermValue)
     );
@@ -512,7 +513,7 @@ const TechnicianWorkOrderDetail = () => {
 
   // Funkcija za uklanjanje opreme sa novim formom
   const handleEquipmentRemoval = async () => {
-    if (!removalEquipmentName.trim() || !removalEquipmentDescription.trim() || !removalSerialNumber.trim()) {
+    if (!removalEquipmentName.trim() || !removalEquipmentDescription.trim() || !normalizeSerial(removalSerialNumber)) {
       toast.error('Morate popuniti naziv opreme, opis i serijski broj');
       return;
     }
@@ -526,7 +527,7 @@ const TechnicianWorkOrderDetail = () => {
         technicianId: user._id,
         equipmentName: removalEquipmentName,
         equipmentDescription: removalEquipmentDescription,
-        serialNumber: removalSerialNumber
+        serialNumber: normalizeSerial(removalSerialNumber)
       });
 
       if (response.data && response.data.success) {

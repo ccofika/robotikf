@@ -5,6 +5,7 @@ import axios from 'axios';
 import api from '../../services/api';
 import { saveAs } from 'file-saver';
 import { toast } from '../../utils/toast';
+import { serialIncludes } from '../../utils/serialNumber';
 import { localYmd } from '../../utils/localDate';
 import { cx, Btn, Sign } from '../../security/sx/ui';
 import { Panel, Note } from '../../security/sx/layout';
@@ -68,7 +69,7 @@ const UserEquipmentReport = () => {
         eq.userId.toString().toLowerCase().includes(searchLower) ||
         eq.equipmentType.toLowerCase().includes(searchLower) ||
         eq.equipmentDescription.toLowerCase().includes(searchLower) ||
-        eq.serialNumber.toLowerCase().includes(searchLower)
+        serialIncludes(eq.serialNumber, searchTerm)
       );
     }
 

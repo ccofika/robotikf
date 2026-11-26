@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { RefreshCw, Filter, CalendarDays } from 'lucide-react';
 import { toast } from '../../utils/toast';
+import { serialIncludes } from '../../utils/serialNumber';
 import { techniciansAPI } from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import { cx, Btn } from '../../security/sx/ui';
@@ -105,7 +106,7 @@ const TechnicianEquipment = () => {
   // Filtriranje opreme
   const filteredEquipment = equipment.filter(item => {
     const searchMatch = searchTerm === '' || 
-                       item.serialNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                       serialIncludes(item.serialNumber, searchTerm) ||
                        item.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        item.category?.toLowerCase().includes(searchTerm.toLowerCase());
     

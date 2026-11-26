@@ -7,6 +7,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { ArrowLeft, Plus, Trash2, Package, Cable, MapPin, CalendarDays, Clock, UserRound } from 'lucide-react';
 import { getTimLabel } from '../../utils/tim';
+import { serialIncludes } from '../../utils/serialNumber';
 import { cx, Btn, Sign, Avatar } from '../../security/sx/ui';
 import { PageHead, Panel } from '../../security/sx/layout';
 import { SheetSection } from '../../security/sx/Sheet';
@@ -252,7 +253,7 @@ const EditWorkOrderDetail = () => {
     return equipment.filter(eq =>
       eq.category?.toLowerCase().includes(equipmentSearchTerm.toLowerCase()) ||
       eq.description?.toLowerCase().includes(equipmentSearchTerm.toLowerCase()) ||
-      eq.serialNumber?.toLowerCase().includes(equipmentSearchTerm.toLowerCase())
+      serialIncludes(eq.serialNumber, equipmentSearchTerm)
     );
   }, [selectedTechnicianForAction, workOrder, technicianEquipment, technician2Equipment, equipmentSearchTerm]);
 
