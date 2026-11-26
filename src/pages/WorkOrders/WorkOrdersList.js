@@ -15,6 +15,9 @@ import './WorkOrdersList.mx.css';
 // Ikonica koja se okreće dok traje učitavanje
 const Spin = (p) => <RefreshCw {...p} className="mx-spin" />;
 
+// Admin nalozi nisu tehničari, pa ih nema u filteru po tehničaru
+const ADMIN_ROLES = ['admin', 'superadmin', 'supervisor'];
+
 const WorkOrdersList = () => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -200,7 +203,7 @@ const WorkOrdersList = () => {
             <Select size="sm" aria-label="Tehničar" value={technicianFilter} onChange={(e) => { setTechnicianFilter(e.target.value); setCurrentPage(1); }}>
               <option value="">Svi tehničari</option>
               <option value="unassigned">Nedodeljeni</option>
-              {technicians.filter(tech => !tech.deletedAt).map(tech => (
+              {technicians.filter(tech => !tech.deletedAt && tech.isActive !== false && !ADMIN_ROLES.includes(tech.role)).map(tech => (
                 <option key={tech._id} value={tech._id}>
                   {tech.name}
                 </option>

@@ -315,7 +315,7 @@ function CommandPalette({ items, isAdmin, onClose }) {
   });
   useEffect(() => {
     setTimeout(() => inputRef.current && inputRef.current.focus(), 20);
-    if (isAdmin) techniciansAPI.getAll().then((r) => setTechs((Array.isArray(r.data) ? r.data : []).filter((x) => !x.deletedAt && (!x.role || x.role === 'technician')))).catch(() => {});
+    if (isAdmin) techniciansAPI.getAll().then((r) => setTechs((Array.isArray(r.data) ? r.data : []).filter((x) => !x.deletedAt && x.isActive !== false && (!x.role || x.role === 'technician')))).catch(() => {});
   }, [isAdmin]);
   useEffect(() => { setIdx(0); }, [q]);
   useEffect(() => {

@@ -19,6 +19,8 @@ import './WorkOrdersByTechnician.mx.css';
 // Ikonica koja se okreće dok traje učitavanje (Btn prima komponentu ikonice)
 const Spin = (p) => <RefreshCw {...p} className="mx-spin" />;
 
+const ADMIN_ROLES = ['admin', 'superadmin', 'supervisor'];
+
 // Status naloga: natpis kao ranije, ton znaka po dogovoru (završen ok, nezavršen warn, odložen info, otkazan bad)
 const STATUS = {
   zavrsen: { label: 'Završen', tone: 'ok' },
@@ -48,8 +50,9 @@ const WorkOrdersByTechnician = () => {
   const navigate = useNavigate();
   const { refreshCounter } = useWorkOrderModal();
   const [technicians, setTechnicians] = useState([]);
-  // Obrisani tehničari ostaju u "technicians" samo zbog imena na starim nalozima
-  const activeTechnicians = technicians.filter(t => !t.deletedAt);
+  // Obrisani i neaktivni tehničari ostaju u "technicians" samo zbog imena na nalozima:
+  // nema ih u levom meniju, u broju tehničara ni u filteru
+  const workingAccounts = technicians.filter(t => !t.deletedAt && t.isActive !== false);
 
   // Work orders state
   const [recentWorkOrders, setRecentWorkOrders] = useState([]);
@@ -443,7 +446,7 @@ const WorkOrdersByTechnician = () => {
   const groupWorkOrdersByTechnician = () => {
     const techWorkOrders = {};
 
-    activeTechnicians.forEach(tech => {
+    workingAccounts.forEach(tech => {
       techWorkOrders[tech._id] = {
         technicianInfo: tech,
         workOrders: []
@@ -463,10 +466,19 @@ const WorkOrdersByTechnician = () => {
       }
     });
 
+    // Admin nalozi nisu tehničari: u meniju su samo ako baš na sebi imaju nalog, da se taj nalog ne izgubi iz vida
+    workingAccounts.forEach(tech => {
+      if (ADMIN_ROLES.includes(tech.role) && techWorkOrders[tech._id].workOrders.length === 0) {
+        delete techWorkOrders[tech._id];
+      }
+    });
+
     return techWorkOrders;
   };
 
   const technicianWorkOrders = groupWorkOrdersByTechnician();
+  // Isti spisak kao kartice u levom meniju: za broj u zaglavlju i filter po tehničaru
+  const activeTechnicians = Object.values(technicianWorkOrders).map(entry => entry.technicianInfo);
 
   // Enhanced filtering function with deep search
   const filterOrders = useCallback((orders) => {

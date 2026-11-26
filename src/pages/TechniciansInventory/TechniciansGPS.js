@@ -82,7 +82,8 @@ const TechniciansGPS = () => {
     const fetchTechnicians = async () => {
       try {
         const response = await techniciansAPI.getAll();
-        const techs = response.data.filter(t => t.role === 'technician' && !t.deletedAt);
+        // neaktivni (ne rade više) se ne prate: nema ih u listi ni u pokrivenosti
+        const techs = response.data.filter(t => t.role === 'technician' && !t.deletedAt && t.isActive !== false);
         setTechnicians(techs);
       } catch (error) {
         console.error('Greška pri učitavanju tehničara:', error);

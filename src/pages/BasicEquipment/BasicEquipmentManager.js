@@ -455,7 +455,7 @@ const BasicEquipmentManager = () => {
                           <span className="sx-item__icon"><User size={18} strokeWidth={1.8} aria-hidden="true" /></span>
                           <div className="sx-cell">
                             <b>{technician.name}</b>
-                            <span>{technician.deletedAt ? 'Obrisan tehničar' : 'Tehničar'}</span>
+                            <span>{technician.deletedAt ? 'Obrisan tehničar' : technician.isActive === false ? 'Neaktivan tehničar' : 'Tehničar'}</span>
                           </div>
                         </div>
                         <div className="mx-be-tech__total">

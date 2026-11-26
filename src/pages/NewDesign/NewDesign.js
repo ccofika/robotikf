@@ -117,7 +117,8 @@ const NewDesign = () => {
       setStats({
         equipment: equipment.data.total || equipment.data.length || 0,
         materials: materials.data.total || materials.data.length || 0,
-        technicians: techniciansRes.data.total || techniciansRes.data.filter?.(t => !t.deletedAt).length || 0,
+        // isto kao na početnoj strani: samo aktivni, bez administratora
+        technicians: techniciansRes.data.total || techniciansRes.data.filter?.(t => !t.deletedAt && t.isActive !== false && !['admin', 'superadmin', 'supervisor'].includes(t.role)).length || 0,
         workOrders: {
           total: workOrderStats.data.total || 0,
           completed: workOrderStats.data.completed || 0,
@@ -1298,7 +1299,7 @@ const WorkOrdersSection = () => {
   const groupWorkOrdersByTechnician = () => {
     const techWorkOrders = {};
 
-    technicians.filter(tech => !tech.deletedAt).forEach(tech => {
+    technicians.filter(tech => !tech.deletedAt && tech.isActive !== false).forEach(tech => {
       techWorkOrders[tech._id] = {
         technicianInfo: tech,
         workOrders: []
@@ -1315,6 +1316,14 @@ const WorkOrdersSection = () => {
       }
       if (tech2Id && techWorkOrders[tech2Id]) {
         techWorkOrders[tech2Id].workOrders.push(order);
+      }
+    });
+
+    // Admin nalozi nisu tehničari: u spisku su samo ako baš na sebi imaju nalog
+    Object.keys(techWorkOrders).forEach(techId => {
+      const entry = techWorkOrders[techId];
+      if (['admin', 'superadmin', 'supervisor'].includes(entry.technicianInfo.role) && entry.workOrders.length === 0) {
+        delete techWorkOrders[techId];
       }
     });
 
@@ -1850,7 +1859,7 @@ const WorkOrdersSection = () => {
               }}
             >
               <option value="">Svi tehničari</option>
-              {technicians.filter(tech => !tech.deletedAt).map(tech => (
+              {Object.values(technicianWorkOrders).map(entry => entry.technicianInfo).map(tech => (
                 <option key={tech._id} value={tech._id}>
                   {tech.name}
                 </option>
