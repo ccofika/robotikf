@@ -58,7 +58,7 @@ export default function WorkerDrawer({ id, onClose }) {
       meta={w && <>
         {!w.isActive ? <Sign tone="idle">neaktivan nalog</Sign> : <Sign tone="ok">aktivan nalog</Sign>}
         {w.phone && <a className="sx-mono" href={tel}>{w.phone}</a>}
-        {w.role === 'guard' && <span className="sx-sheet__when"><Smartphone size={14} strokeWidth={1.9} aria-hidden="true" />{w.appConnected ? 'aplikacija povezana' : 'aplikacija nije povezana'}</span>}
+        <span className="sx-sheet__when"><Smartphone size={14} strokeWidth={1.9} aria-hidden="true" />{w.appConnected ? 'aplikacija povezana' : 'aplikacija nije povezana'}</span>
       </>}
       actions={w && tel ? <Btn size="sm" icon={Phone} href={tel}>Pozovi</Btn> : null}
       tabs={w && <Tabs items={tabs} value={tab} onChange={setTab} ariaLabel="Delovi dosijea" layoutId="sx-wd-tabs" />}

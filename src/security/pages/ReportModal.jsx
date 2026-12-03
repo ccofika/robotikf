@@ -136,6 +136,17 @@ function Doc({ d }) {
         <Block label="Zadaci" value={`Stalni ${d.standing.filter((t) => t.done).length}/${d.standing.length} · povremeni ${d.occasional.filter((t) => t.done).length}/${d.occasional.length}`} sub={d.occasional.filter((t) => t.comment).map((t) => t.comment).slice(0, 1).join('') || 'iz aplikacije radnika'} />
         <Block label="Vanredni događaji" value={d.extraordinary} sub={d.authority.length ? `${d.authority.length} izveštaj o primeni ovlašćenja` : 'bez primene ovlašćenja'} />
       </div></section>
+      {d.docs && (
+        <section className="sx-doc__sec" data-testid="report-docs">
+          <span className="sx-label">Slike dokumenata</span>
+          {d.docs.done ? (
+            <>
+              <div className="sx-thumbs">{d.docs.photos.map((p, k) => <a key={k} href={fileUrl(p.url)} target="_blank" rel="noreferrer" title="Otvori sliku"><img src={fileUrl(p.url)} alt={`Slika ${k + 1} od ${d.docs.photos.length}`} /></a>)}</div>
+              <span className="sx-faint">{d.docs.names} · slikano u {d.docs.doneAt}</span>
+            </>
+          ) : <b className="sx-warn-inline">Nije slikano: {d.docs.names}</b>}
+        </section>
+      )}
       {d.authority.length > 0 && (
         <section className="sx-doc__sec">
           <span className="sx-label">Primenjena ovlašćenja</span>

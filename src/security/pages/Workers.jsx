@@ -69,7 +69,7 @@ export default function Workers() {
         eyebrow="Security · Radnici"
         title="Radnici"
         lead="Radnici obezbeđenja i koordinatori objekata. Klik na radnika otvara dosije: kašnjenja, alarmi, beleške, licence, ugovor i smene."
-        actions={isAdmin ? <Btn variant="primary" icon={UserPlus} onClick={() => setCreating(true)} data-testid="add-worker">Novi radnik</Btn> : null}
+        actions={<Btn variant="primary" icon={UserPlus} onClick={() => setCreating(true)} data-testid="add-worker">Novi radnik</Btn>}
       />
 
       <div className="sx-stats">
@@ -99,7 +99,7 @@ export default function Workers() {
           <div className="sx-empty-block">
             <b>{all.length ? 'Nema radnika za ovaj filter' : 'Još nema radnika'}</b>
             <span>{all.length ? 'Promeni pretragu ili filter.' : 'Dodaj radnika: dobija nalog za aplikaciju Robotik i prijavljuje se imenom i lozinkom.'}</span>
-            {!all.length && isAdmin && <Btn variant="primary" icon={UserPlus} onClick={() => setCreating(true)}>Novi radnik</Btn>}
+            {!all.length && <Btn variant="primary" icon={UserPlus} onClick={() => setCreating(true)}>Novi radnik</Btn>}
           </div>
         ) : (
           <div className="sx-tablewrap">
@@ -143,7 +143,7 @@ const genPassword = () => {
 };
 
 export function NewWorkerDialog({ onClose, onCreated }) {
-  const { facilities } = useSec();
+  const { facilities, isAdmin } = useSec();
   const toast = useToast();
   const [f, setF] = useState({ name: '', role: 'guard', password: genPassword(), phone: '', email: '', facilityIds: [], from: '', until: '', indefinite: false, hourlyRate: '' });
   const [busy, setBusy] = useState(false);
@@ -167,7 +167,7 @@ export function NewWorkerDialog({ onClose, onCreated }) {
   if (done) {
     return (
       <Dialog onClose={onClose} eyebrow="Nalog za aplikaciju" title="Radnik je dodat" size="md" testId="worker-created"
-        description={done.role === 'guard' ? 'Radnik instalira aplikaciju Robotik na Android telefon i prijavljuje se ovim imenom i lozinkom.' : 'Koordinator se prijavljuje na sajt ovim imenom i lozinkom i vidi samo svoje objekte.'}
+        description={done.role === 'guard' ? 'Radnik instalira aplikaciju Robotik na Android telefon i prijavljuje se ovim imenom i lozinkom.' : 'Koordinator se prijavljuje na sajt ovim imenom i lozinkom i vidi samo svoje objekte. Istim nalogom u aplikaciji na telefonu radi svoje smene kao radnik.'}
         footer={<><Btn icon={copied ? Check : Copy} onClick={copy} data-testid="copy-credentials">{copied ? 'Kopirano' : 'Kopiraj podatke za prijavu'}</Btn><Btn variant="primary" onClick={onClose}>Gotovo</Btn></>}>
         <div className="sx-cred">
           <KV items={[
@@ -176,23 +176,24 @@ export function NewWorkerDialog({ onClose, onCreated }) {
             { k: 'Uloga', v: ROLE[done.role] }
           ]} />
         </div>
-        <p className="sx-field__hint sx-mt">Lozinku možeš da promeniš u dosijeu radnika, na kartici Nalog.</p>
+        <p className="sx-field__hint sx-mt">{isAdmin ? 'Lozinku možeš da promeniš u dosijeu radnika, na kartici Nalog.' : 'Sačuvaj lozinku sada: kasnije je menja samo administrator.'}</p>
       </Dialog>
     );
   }
   const nameOk = f.name.trim().split(/\s+/).length >= 2;
   const datesOk = !f.until || !f.from || f.until >= f.from;
-  const valid = nameOk && f.password.length >= 6 && datesOk;
+  // koordinator dodaje radnika samo na svoje objekte, pa bar jedan mora biti izabran (inače ga posle ne bi video)
+  const valid = nameOk && f.password.length >= 6 && datesOk && (isAdmin || f.facilityIds.length > 0);
   return (
     <Dialog onClose={onClose} busy={busy} size="lg" eyebrow="Radnici" title="Novi radnik" testId="worker-modal"
-      description="Radnik dobija nalog za aplikaciju. Objekte, ugovor i satnicu možeš da menjaš i kasnije u dosijeu."
+      description={isAdmin ? 'Radnik dobija nalog za aplikaciju. Objekte, ugovor i satnicu možeš da menjaš i kasnije u dosijeu.' : 'Radnik dobija nalog za aplikaciju. Kasnije izmene podataka i isključivanje naloga radi administrator.'}
       footer={<><Btn variant="ghost" onClick={onClose} disabled={busy}>Odustani</Btn><Btn variant="primary" icon={UserPlus} onClick={submit} busy={busy} disabled={!valid} data-testid="worker-save">Dodaj radnika</Btn></>}>
-      <div className="sx-fieldset" style={{ paddingTop: 0 }}>
+      {isAdmin && <div className="sx-fieldset" style={{ paddingTop: 0 }}>
         <Field label="Uloga">
           <Choice label="Uloga" value={f.role} onChange={(v) => setF({ ...f, role: v })} layoutId="sx-new-role"
             options={[{ value: 'guard', label: 'Radnik obezbeđenja', testId: 'role-guard' }, { value: 'coordinator', label: 'Koordinator objekta', testId: 'role-coordinator' }]} />
         </Field>
-      </div>
+      </div>}
       <div className="sx-fieldset">
         <h3 className="sx-fieldset__title">Nalog</h3>
         <div className="sx-form">
@@ -214,12 +215,12 @@ export function NewWorkerDialog({ onClose, onCreated }) {
             <DateField value={f.indefinite ? '' : f.until} onChange={(v) => setF({ ...f, until: v })} disabled={f.indefinite} clearable min={f.from || undefined} testId="worker-contract-until" aria-label="Ugovor do" />
             <Checkbox checked={f.indefinite} onChange={(v) => setF({ ...f, indefinite: v })}>na neodređeno</Checkbox>
           </Field>
-          <Field label="Satnica" hint="Prazno znači podrazumevana."><NumberField value={f.hourlyRate} onChange={(v) => setF({ ...f, hourlyRate: v })} min={0} suffix="RSD/h" width={96} placeholder="podrazumevana" aria-label="Satnica" /></Field>
+          {isAdmin && <Field label="Satnica" hint="Prazno znači podrazumevana."><NumberField value={f.hourlyRate} onChange={(v) => setF({ ...f, hourlyRate: v })} min={0} suffix="RSD/h" width={96} placeholder="podrazumevana" aria-label="Satnica" /></Field>}
         </div>
       </div>
       <div className="sx-fieldset">
         <h3 className="sx-fieldset__title">{f.role === 'guard' ? 'Objekti na kojima radi' : 'Objekti koje vodi'}</h3>
-        <p className="sx-fieldset__sub">{f.role === 'coordinator' ? 'Koordinator vidi samo ove objekte i dobija njihove MASTER alarme.' : 'Može i kasnije, na stranici objekta.'}</p>
+        <p className="sx-fieldset__sub">{f.role === 'coordinator' ? 'Koordinator vidi samo ove objekte i dobija njihove MASTER alarme.' : isAdmin ? 'Može i kasnije, na stranici objekta.' : 'Izaberi bar jedan svoj objekat.'}</p>
         <ToggleChips label="Objekti" options={facilities.map((x) => ({ value: x._id, label: x.name }))} value={f.facilityIds} onChange={(v) => setF({ ...f, facilityIds: v })} testId="worker-fac" empty="Još nema objekata." />
       </div>
     </Dialog>

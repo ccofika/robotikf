@@ -292,7 +292,11 @@ export function RoundTab({ f, reload, isAdmin, goTags }) {
     const bad = ['day', 'night'].flatMap((type) => plan[type].filter((p) => !p.tagId || !validHm(p.time) || !inShift(type, p.time)).map((p) => `${type === 'day' ? 'dnevna' : 'noćna'} ${p.time || '?'}`));
     if (bad.length) { toast.warn('Proveri vremena', `Van smene ili bez taga: ${bad.join(', ')}`); return; }
     setBusy(true);
-    try { await sec.setRoundPlan(f._id, plan); toast.ok('Plan obilaska je sačuvan', 'Važi od sledeće smene, radnici ga vide u aplikaciji.'); reload(); }
+    try {
+      const r = await sec.setRoundPlan(f._id, plan);
+      toast.ok('Plan obilaska je sačuvan', r.activeShifts ? 'Smena koja je u toku je dobila tačke čije vreme tek dolazi. Radnik ih vidi u aplikaciji.' : 'Važi od sledeće prijave na smenu, radnici ga vide u aplikaciji.');
+      reload();
+    }
     catch (e) { toast.bad('Plan nije sačuvan', errText(e)); } finally { setBusy(false); }
   };
 
@@ -349,6 +353,7 @@ export function RoundTab({ f, reload, isAdmin, goTags }) {
       {!isAdmin && <Note>Plan obilaska menjaju administrator i superadmin.</Note>}
       <div className="sx-cols sx-cols--2">{column('day')}{column('night')}</div>
       <Note tone="idle">Radnik dobija alarm ako tačku ne očita u roku tolerancije. Prvi alarm može da odloži jednom, uz obavezan razlog; drugi ide administratoru.</Note>
+      <Note tone="idle" testId="plan-live-note">Izmena plana važi odmah i za smenu koja je u toku: radnik dobija tačke čije vreme tek dolazi. Tačke čije je vreme već prošlo se ne dodaju naknadno, a radnik koji se prijavi kasno ne dobija alarme za tačke kojima je rok istekao pre prijave.</Note>
       {isAdmin && <SaveBar show={dirty} text="Plan obilaska je izmenjen i nije sačuvan." onReset={() => setPlan(fromServer())} onSave={save} busy={busy} saveLabel="Sačuvaj plan" testId="plan-savebar" />}
       {gen && <RoundGenerator type={gen.type} win={win[gen.type]} checkpoints={checkpoints} onClose={() => setGen(null)}
         onApply={(items, replace) => { setPlan({ ...plan, [gen.type]: replace ? items : [...plan[gen.type], ...items] }); setGen(null); toast.info('Krug je dodat u plan', 'Proveri i sačuvaj plan.'); }} />}
@@ -428,7 +433,42 @@ function StandingRow({ t, i, count, set, move, remove }) {
   );
 }
 
-export function TasksTab({ f, reload }) {
+// Papiri koje radnik slika pre odjave (dnevnik rada, ček-lista, sveska). Menja ih samo admin.
+function ShiftDocsPanel({ f, reload, isAdmin }) {
+  const toast = useToast();
+  const orig = (f.shiftDocs || []).join('\n');
+  const [docs, setDocs] = useState(f.shiftDocs || []);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setDocs(orig ? orig.split('\n') : []); }, [orig]);
+  const clean = docs.map((x) => x.trim()).filter((x) => x.length >= 2);
+  const dirty = clean.join('\n') !== orig;
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await sec.setShiftDocs(f._id, clean);
+      toast.ok('Slike pre odjave su sačuvane', r.activeShifts ? 'Radnik koji je sada u smeni je odmah dobio zadatak u aplikaciji.' : 'Važi od sledeće prijave na smenu.');
+      reload();
+    } catch (e) { toast.bad('Nije sačuvano', errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Panel title={<span className="sx-panel__title-row">Slike pre odjave <span className="sx-count">{clean.length}</span></span>} sub="Papiri koje radnik slika telefonom pre odjave sa smene." testId="shift-docs"
+      footer={isAdmin && dirty ? <><Btn variant="ghost" size="sm" onClick={() => setDocs(orig ? orig.split('\n') : [])} disabled={busy}>Poništi</Btn><Btn variant="primary" size="sm" busy={busy} onClick={save} data-testid="shift-docs-save">Sačuvaj</Btn></> : null}>
+      <div className="sx-standlist">
+        {!docs.length && <p className="sx-ssec__lead">Ništa se ne slika. Na primer: „Dnevnik rada”, „Ček-lista obilaska”, „Sveska”.</p>}
+        {docs.map((x, i) => (
+          <div key={i} className="sx-inline">
+            <Input value={x} maxLength={40} disabled={!isAdmin} onChange={(e) => setDocs(docs.map((y, j) => (j === i ? e.target.value : y)))} placeholder="Naziv papira, npr. Dnevnik rada" data-testid="shift-doc-name" aria-label="Naziv papira" />
+            {isAdmin && <Btn size="sm" variant="ghost" icon={X} onClick={() => setDocs(docs.filter((_, j) => j !== i))} aria-label="Ukloni papir" title="Ukloni" />}
+          </div>
+        ))}
+      </div>
+      {isAdmin && docs.length < 4 && <Btn size="sm" icon={Plus} onClick={() => setDocs([...docs, ''])} className="sx-mt" data-testid="shift-doc-add">Dodaj papir</Btn>}
+      <Note tone="idle" className="sx-mt" testId="shift-docs-note">Radnik u aplikaciji dobija zadatak „Slikaj pre odjave” i zatvara ga slikama, po jedna za svaki papir (najviše 4). Ako krene da se odjavi bez slika, aplikacija ga prvo upozori. Slike su u detalju smene i u izveštaju koji stiže mejlom.</Note>
+    </Panel>
+  );
+}
+
+export function TasksTab({ f, reload, isAdmin }) {
   const { openQuickTask } = useSec();
   const toast = useToast();
   const toList = () => (f.standingTasks || []).map((t) => ({ _id: t._id, text: t.text, requireComment: !!t.requireComment }));
@@ -467,6 +507,7 @@ export function TasksTab({ f, reload }) {
 
   return (
     <div className="sx-cols sx-cols--2" data-testid="tasks-tab">
+      <div className="sx-stack">
       <Panel title={<span className="sx-panel__title-row">Stalni zadaci <span className="sx-count">{standing.length}</span></span>} sub="Radnik ih potvrđuje u svakoj smeni na ovom objektu." testId="standing-tasks"
         footer={dirty ? <><Btn variant="ghost" size="sm" onClick={() => setStanding(JSON.parse(orig))} disabled={busy}>Poništi</Btn><Btn variant="primary" size="sm" busy={busy} onClick={saveStanding} data-testid="standing-save">Sačuvaj zadatke</Btn></> : null}>
         <div className="sx-standlist">
@@ -475,6 +516,8 @@ export function TasksTab({ f, reload }) {
         </div>
         <Btn size="sm" icon={Plus} onClick={() => setStanding([...standing, { text: '', requireComment: false }])} className="sx-mt" data-testid="standing-add">Dodaj stalni zadatak</Btn>
       </Panel>
+      <ShiftDocsPanel f={f} reload={reload} isAdmin={isAdmin} />
+      </div>
 
       <div className="sx-stack">
         <Panel title={<span className="sx-panel__title-row">Povremeni zadaci <span className="sx-count">{f.upcomingTasks.length}</span></span>} sub="Za tačno vreme u smeni. Radnik ga zatvara uz obavezan komentar." testId="occasional-tasks"

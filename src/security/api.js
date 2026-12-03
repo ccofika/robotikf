@@ -26,6 +26,7 @@ export const sec = {
   changePeople: (id, role, { add = [], remove = [] }) => d(api.put(`/api/security/facilities/${id}/people`, { role, add, remove })),
   setRoundPlan: (id, plan) => d(api.put(`/api/security/facilities/${id}/round-plan`, plan)),
   setStandingTasks: (id, tasks) => d(api.put(`/api/security/facilities/${id}/standing-tasks`, { tasks })),
+  setShiftDocs: (id, docs) => d(api.put(`/api/security/facilities/${id}/shift-docs`, { docs })),
   setReportEmails: (id, emails) => d(api.put(`/api/security/facilities/${id}/report-emails`, { emails })),
 
   tags: (params) => d(api.get('/api/security/tags', { params })),

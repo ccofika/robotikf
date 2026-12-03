@@ -95,7 +95,7 @@ export default function FacilityDetail() {
         {tab === 'pregled' && <OverviewTab f={f} lv={lv} reload={load} isAdmin={isAdmin} refreshFacilities={refreshFacilities} />}
         {tab === 'tagovi' && <TagsTab f={f} reload={load} isAdmin={isAdmin} />}
         {tab === 'obilazak' && <RoundTab f={f} reload={load} isAdmin={isAdmin} goTags={() => setTab('tagovi')} />}
-        {tab === 'zadaci' && <TasksTab f={f} reload={load} />}
+        {tab === 'zadaci' && <TasksTab f={f} reload={load} isAdmin={isAdmin} />}
         {tab === 'radnici' && <PeopleTab f={f} reload={load} isAdmin={isAdmin} />}
         {tab === 'izvestaj' && <ReportTab f={f} reload={load} />}
       </div>

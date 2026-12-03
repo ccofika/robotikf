@@ -18,7 +18,7 @@ import ReportModal from './ReportModal';
 import '../sx/shift.css';
 
 const STATUS = { planned: ['info', 'Planirana'], active: ['ok', 'U toku'], done: ['idle', 'Završena'], missed: ['bad', 'Nije došao'], cancelled: ['idle', 'Otkazana'] };
-const RESULT = { clock_in: 'Prijava', clock_out: 'Odjava', checkpoint: 'Obilazak', extra: 'Van plana', no_clock_in: 'Pre prijave', shift_done: 'Posle smene', duplicate: 'Ponovljeno', no_shift: 'Bez smene' };
+const RESULT = { clock_in: 'Prijava', clock_out: 'Odjava', checkpoint: 'Obilazak', extra: 'Van plana', no_clock_in: 'Pre prijave', shift_done: 'Posle smene', duplicate: 'Ponovljeno', no_shift: 'Bez smene', wait_handover: 'Čeka odjavu kolege', docs_missing: 'Odjava bez slika' };
 const FLAG = { far: 'GPS van objekta', fast: 'prebrz obilazak', clock: 'sat telefona' };
 const ROUND_TONE = { done: 'ok', late: 'warn', miss: 'bad', warn: 'warn', snooze: 'warn', due: 'info', wait: 'idle' };
 
@@ -128,6 +128,7 @@ export default function ShiftDrawer({ id, onClose }) {
               <KV items={[
                 { k: 'Plan', v: <span className="sx-mono">{hm(d.plannedStart)} - {hm(d.plannedEnd)}</span> },
                 { k: 'Prijava', v: d.clockIn ? <><span className="sx-mono">{hm(d.clockIn.at)}</span>{d.lateMin ? <b className="sx-warn-inline"> · kasnio {d.lateMin} min</b> : ' · na vreme'}<span className="sx-faint"> · {d.clockIn.source === 'manual' ? `ručno (${d.clockIn.byName})` : d.clockIn.offline ? 'bez interneta' : 'NFC'}</span></> : <span className="sx-faint">nije prijavljen</span> },
+                d.arrivedAt ? { k: 'Došao', v: <><span className="sx-mono">{hm(d.arrivedAt)}</span><span className="sx-faint"> · {d.clockIn ? 'čekao' : 'čeka'} da se kolega iz prethodne smene odjavi, prijava se računa od tada</span></> } : null,
                 { k: 'Odjava', v: d.clockOut ? <><span className="sx-mono">{hm(d.clockOut.at)}</span>{d.clockOut.early ? <b className="sx-warn-inline"> · {d.earlyLeaveMin} min pre kraja</b> : ''}{d.clockOut.source === 'manual' ? <span className="sx-faint"> · ručno ({d.clockOut.byName})</span> : ''}</> : <span className="sx-faint">{d.clockIn ? 'još traje' : 'nema'}</span> },
                 { k: 'Smenu primio', v: d.receivedBy && d.receivedBy.name ? <>{d.receivedBy.name} <span className="sx-mono sx-faint">{hm(d.receivedBy.at)}</span></> : null },
                 d.replaced && d.replaced.length ? { k: 'Zamene', v: d.replaced.map((r, i) => <div key={i}>{r.fromName} → {r.toName} <span className="sx-faint">({r.byName}, {fmtDateTime(r.at)})</span></div>) } : null
@@ -186,7 +187,11 @@ export default function ShiftDrawer({ id, onClose }) {
                     <li key={t._id} className="sx-event" style={{ '--i': standing.length + i }}>
                       <time className="sx-mono">{hm(t.dueAt)}</time>
                       <Led tone={t.status === 'done' ? 'ok' : t.status === 'cancelled' ? 'idle' : new Date(t.dueAt).getTime() < now ? 'warn' : 'info'} />
-                      <div className="sx-event__body"><b>{t.text}</b><span>povremeni · {t.status === 'done' ? `urađeno u ${hm(t.doneAt)}` : t.status === 'cancelled' ? 'otkazan' : new Date(t.dueAt).getTime() < now ? 'rok je prošao' : 'čeka'}</span>{t.comment && <span className="sx-event__quote">„{t.comment}”</span>}</div>
+                      <div className="sx-event__body"><b>{t.text}</b><span>{(t.docs || []).length ? 'slike dokumenata' : 'povremeni'} · {t.status === 'done' ? `urađeno u ${hm(t.doneAt)}` : t.status === 'cancelled' ? 'otkazan' : new Date(t.dueAt).getTime() < now ? 'rok je prošao' : 'čeka'}</span>{t.comment && <span className="sx-event__quote">„{t.comment}”</span>}
+                        {t.photos && t.photos.length > 0 && (
+                          <div className="sx-thumbs" data-testid="task-photos">{t.photos.map((p, k) => <a key={k} href={fileUrl(p.url)} target="_blank" rel="noreferrer" title="Otvori sliku"><img src={fileUrl(p.url)} alt={`Slika ${k + 1} od ${t.photos.length}`} /></a>)}<Camera size={14} strokeWidth={1.9} aria-hidden="true" /></div>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ol>

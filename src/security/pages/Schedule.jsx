@@ -18,6 +18,9 @@ import { useToast } from '../sx/toast';
 import { addDays, weekStart, todayYmd, fmtYmdShort, DAY_SHORT, DAY_LONG, dowOfYmd, MONTHS } from '../lib/time';
 import '../sx/schedule.css';
 
+// Smenu radi radnik obezbeđenja, a može i koordinator objekta: radnici su prvi u spisku, koordinatori na kraju
+const guardsFirst = (l) => [...l].sort((a, b) => (a.role === 'coordinator') - (b.role === 'coordinator'));
+
 const TYPES = { day: { label: 'Dnevna', short: 'Dan', text: '07-19', icon: Sun }, night: { label: 'Noćna', short: 'Noć', text: '19-07', icon: Moon } };
 export const emitChanged = () => window.dispatchEvent(new Event('sec:changed'));
 
@@ -87,7 +90,8 @@ export default function Schedule() {
 
   useEffect(() => { if (!facilityId && facilities.length) setFacilityId(facilities[0]._id); }, [facilities, facilityId]);
   useEffect(() => {
-    sec.workers({ role: 'guard' }).then((l) => {
+    sec.workers().then((all) => {
+      const l = guardsFirst(all);
       setAllGuards(l);
       if (!workerId) { const multi = l.find((w) => (w.facilityIds || []).length > 1) || l[0]; if (multi) setWorkerId(multi._id); }
     }).catch(() => {});
@@ -102,8 +106,8 @@ export default function Schedule() {
     const from = ws, to = addDays(ws, 6);
     if (view === 'facility') {
       if (!facilityId) return;
-      const [g, s] = await Promise.all([sec.workers({ role: 'guard', facility: facilityId }), sec.shifts({ facility: facilityId, from, to })]);
-      setGuards(g); setShifts(s);
+      const [g, s] = await Promise.all([sec.workers({ facility: facilityId }), sec.shifts({ facility: facilityId, from, to })]);
+      setGuards(guardsFirst(g)); setShifts(s);
     } else {
       if (!workerId) return;
       setShifts(await sec.shifts({ worker: workerId, from, to }));
@@ -211,7 +215,7 @@ export default function Schedule() {
           )
         ) : (
           <Select size="sm" value={workerId} onChange={(e) => { setWorkerId(e.target.value); closePop(); }} aria-label="Radnik" data-testid="sched-worker">
-            {allGuards.map((w) => <option key={w._id} value={w._id}>{w.name} · {(w.facilityIds || []).map((f) => f.name).join(', ') || 'bez objekta'}</option>)}
+            {allGuards.map((w) => <option key={w._id} value={w._id}>{w.name}{w.role === 'coordinator' ? ' (koordinator)' : ''} · {(w.facilityIds || []).map((f) => f.name).join(', ') || 'bez objekta'}</option>)}
           </Select>
         )}
         <div className="sx-toolbar__end sx-weeknav">
@@ -321,7 +325,7 @@ function WeekGrid({ days, today, holidays, rows, view, cover, shiftsFor, hoursOf
             {row.person ? <Avatar name={row.title} /> : <span className="sx-wk__facicon"><CalendarDays size={15} strokeWidth={1.9} /></span>}
             <div className="sx-wk__whotext">
               <b>{row.title}</b>
-              <span><span className="sx-mono">{hoursOf(row)} h</span> ove nedelje{row.others && row.others.length ? ` · radi i na: ${row.others.map((f) => f.name).join(', ')}` : ''}</span>
+              <span>{row.person && row.person.role === 'coordinator' ? 'koordinator · ' : ''}<span className="sx-mono">{hoursOf(row)} h</span> ove nedelje{row.others && row.others.length ? ` · radi i na: ${row.others.map((f) => f.name).join(', ')}` : ''}</span>
             </div>
           </div>
           {days.map((d) => {

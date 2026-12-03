@@ -372,7 +372,7 @@ function CommandPalette({ onClose }) {
     const actions = [
       { g: 'Brze radnje', label: 'Novi povremeni zadatak', icon: ClipboardList, run: () => openQuickTask({}) },
       { g: 'Brze radnje', label: 'Nova smena u rasporedu', icon: Plus, run: () => navigate('/security/raspored') },
-      isAdmin && { g: 'Brze radnje', label: 'Novi radnik', icon: Users, run: () => navigate('/security/radnici?novi=1') },
+      { g: 'Brze radnje', label: 'Novi radnik', icon: Users, run: () => navigate('/security/radnici?novi=1') },
       isAdmin && { g: 'Brze radnje', label: 'Novi objekat', icon: Building2, run: () => navigate('/security/objekti?novi=1') },
       isAdmin && { g: 'Brze radnje', label: 'Dodaj NFC tag', icon: Nfc, run: () => navigate('/security/objekti?tag=1') },
       { g: 'Brze radnje', label: 'Pravila alarma', icon: SlidersHorizontal, run: () => navigate('/security/alarmi') }
