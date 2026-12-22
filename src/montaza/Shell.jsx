@@ -200,7 +200,7 @@ function Rail({ items, collapsed, setCollapsed, user, isAdmin, unread, onSearch,
           <span className="sx-rail__label"><RollText text="Notifikacije" /></span>
           {unread > 0 && !collapsed && <span className="sx-badge" data-tone="bad">{unread > 99 ? '99+' : unread}</span>}
         </button>
-        {isAdmin && (
+        {isAdmin && !user.noSecurity && (
           <NavLink to="/security" className="sx-rail__link sx-roll-host" data-testid="nav-security" title={tip('Prebaci na Security')} data-tip-side={tipSide}>
             <span className="sx-rail__icon"><Shield size={18} strokeWidth={1.8} /></span>
             <span className="sx-rail__label"><RollText text="Security" /></span>
@@ -270,7 +270,7 @@ function MobileMenu({ open, onClose, items, user, isAdmin, logout, onAccount, on
             </nav>
             <div className="sx-mmenu__foot">
               <button type="button" className="sx-mmenu__small" onClick={onSearch}><Search size={18} strokeWidth={1.8} />Pretraga i brze radnje</button>
-              {isAdmin && <NavLink to="/security" className="sx-mmenu__small" onClick={onClose}><Shield size={18} strokeWidth={1.8} />Prebaci na Security</NavLink>}
+              {isAdmin && !user.noSecurity && <NavLink to="/security" className="sx-mmenu__small" onClick={onClose}><Shield size={18} strokeWidth={1.8} />Prebaci na Security</NavLink>}
               <button type="button" className="sx-mmenu__small" onClick={() => { onClose(); onAccount(); }}><UserRound size={18} strokeWidth={1.8} />Moj nalog</button>
               <div className="sx-mmenu__user"><Avatar name={user.name} /><span><b>{user.name}</b><span>{ROLE[user.role] || 'Korisnik'}</span></span></div>
               <Btn variant="dark" icon={LogOut} onClick={logout} data-testid="logout">Odjavite se</Btn>

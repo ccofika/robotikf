@@ -90,7 +90,8 @@ export default function SecurityApp({ user, logout }) {
       </ToastProvider>
     );
   }
-  if (!ADMIN.includes(user.role) && user.role !== 'coordinator') return <Navigate to="/access-denied" replace />;
+  // noSecurity: administrator bez pristupa Security delu (NO_SECURITY_IDS na serveru)
+  if (user.noSecurity || (!ADMIN.includes(user.role) && user.role !== 'coordinator')) return <Navigate to="/access-denied" replace />;
   return (
     <ToastProvider>
       <Provider user={user} logout={logout}>
