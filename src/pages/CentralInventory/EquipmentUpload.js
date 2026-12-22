@@ -4,10 +4,18 @@ import { ArrowLeft, Upload, FileSpreadsheet } from 'lucide-react';
 import { toast } from '../../utils/toast';
 import { equipmentAPI } from '../../services/api';
 import { cx, Btn, Led } from '../../security/sx/ui';
-import { PageHead, Panel, Note, Stat, KV } from '../../security/sx/layout';
+import { PageHead, Panel, Note, Stat } from '../../security/sx/layout';
 import { Field } from '../../security/sx/forms';
 import { LinkBtn } from '../../montaza/ui';
 import './EquipmentUpload.mx.css';
+
+// Uređaj u uporednom prikazu: serijski broj, pa kategorija i model
+const Device = ({ serialNumber, category, model }) => (
+  <div className="mx-up-dev">
+    <span className="sx-mono">{serialNumber || '-'}</span>
+    <span>{[category, model].filter(Boolean).join(' · ')}</span>
+  </div>
+);
 
 const EquipmentUpload = () => {
   const [file, setFile] = useState(null);
@@ -66,13 +74,18 @@ const EquipmentUpload = () => {
         errors: errors || []
       });
 
-      const duplicateMessage = duplicates?.length > 0 ? ` (${duplicates.length} duplikat${duplicates.length === 1 ? '' : 'a'} preskočen${duplicates.length === 1 ? '' : 'o'})` : '';
+      const duplicateMessage = duplicates?.length > 0
+        ? `. Nije dodato jer već postoji: ${duplicates.length} (spisak i razlozi su ispod).`
+        : '';
       const errorsExist = errors && errors.length > 0;
 
       if (errorsExist) {
         setSuccessMessage(`${message}${duplicateMessage}`);
         setError(`${errors.length} stavk${errors.length === 1 ? 'a' : 'i'} iz Excel fajla nije moglo biti dodato zbog grešaka. Pogledajte detalje ispod.`);
         toast.warning ? toast.warning('Upload završen sa greškama') : toast.error(`Upload završen - ${errors.length} grešaka`);
+      } else if (duplicates?.length > 0) {
+        setSuccessMessage(`${message}${duplicateMessage}`);
+        toast.warning(`Nije dodato jer već postoji: ${duplicates.length}`);
       } else {
         setSuccessMessage(`${message}${duplicateMessage}`);
         toast.success('Uspešno dodavanje opreme!');
@@ -207,7 +220,7 @@ const EquipmentUpload = () => {
               </div>
             )}
 
-            {successMessage && <Note tone="ok">{successMessage}</Note>}
+            {successMessage && <Note tone={parseResults?.duplicates.length > 0 ? 'warn' : 'ok'}>{successMessage}</Note>}
 
             <Field label="Odaberi Excel fajl:" htmlFor="equipment-file">
               <input
@@ -248,7 +261,7 @@ const EquipmentUpload = () => {
               <div className="sx-stats mx-up-stats">
                 <Stat label="Ukupno redova u fajlu" value={parseResults.totalProcessed} />
                 <Stat label="Uspešno dodato" value={parseResults.equipmentAdded} tone={parseResults.equipmentAdded > 0 ? 'ok' : null} />
-                <Stat label="Preskočeni duplikati" value={parseResults.duplicates.length} tone={parseResults.duplicates.length > 0 ? 'warn' : null} />
+                <Stat label="Već postoji, nije dodato" value={parseResults.duplicates.length} tone={parseResults.duplicates.length > 0 ? 'warn' : null} />
                 {parseResults.errors.length > 0 && <Stat label="Greške" value={parseResults.errors.length} tone="bad" />}
               </div>
 
@@ -295,25 +308,35 @@ const EquipmentUpload = () => {
 
               {parseResults.duplicates.length > 0 && (
                 <div className="mx-up-box is-warn">
-                  <h4 className="mx-up-h"><Led tone="warn" />Duplikati pronađeni ({parseResults.duplicates.length}):</h4>
-                  <p className="mx-up-p">Sledeća oprema već postoji u sistemu i nije dodana:</p>
-                  <div className="mx-up-dups">
-                    {parseResults.duplicates.map((duplicate, index) => (
-                      <div key={index} className="sx-cred">
-                        <KV
-                          cols={2}
-                          items={[
-                            { k: 'Kategorija', v: duplicate.category || 'N/A' },
-                            { k: 'Model', v: duplicate.model || 'N/A' },
-                            { k: 'Serijski broj', v: duplicate.serialNumber || 'N/A', mono: true },
-                            { k: 'Status', v: duplicate.status || 'N/A' },
-                            { k: 'Lokacija', v: duplicate.location || 'N/A' },
-                            (duplicate.assignedTo || duplicate.assignedToUser) && { k: 'Dodeljena', v: duplicate.assignedToUser || duplicate.assignedTo || 'N/A' }
-                          ]}
-                        />
-                        {duplicate.reason && <p className="mx-up-reason">{duplicate.reason}</p>}
-                      </div>
-                    ))}
+                  <h4 className="mx-up-h"><Led tone="warn" />Nije dodato jer već postoji ({parseResults.duplicates.length}):</h4>
+                  <p className="mx-up-p">
+                    Uz svaki red iz fajla prikazana je ista oprema koja je već u sistemu i gde se trenutno nalazi. Velika i mala slova, razmaci i nule na početku serijskog broja ne prave razliku.
+                  </p>
+                  <div className="mx-up-scroll is-lg">
+                    <div className="sx-tablewrap">
+                      <table className="sx-table" data-testid="upload-duplicates">
+                        <thead>
+                          <tr>
+                            <th>Red u Excel-u</th>
+                            <th>U fajlu</th>
+                            <th>Već u sistemu</th>
+                            <th>Trenutno se nalazi</th>
+                            <th>Zašto nije dodato</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {parseResults.duplicates.map((duplicate, index) => (
+                            <tr key={index} style={{ '--i': index }}>
+                              <td className="is-head"><span className="sx-mono">{duplicate.row || '-'}</span></td>
+                              <td data-label="U fajlu"><Device {...duplicate.incoming} /></td>
+                              <td data-label="Već u sistemu">{duplicate.where ? <Device {...duplicate} /> : '-'}</td>
+                              <td data-label="Trenutno se nalazi"><b className="mx-strong">{duplicate.where || '-'}</b></td>
+                              <td data-label="Zašto nije dodato" className="is-wide mx-up-reason">{duplicate.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               )}

@@ -68,6 +68,8 @@ const EquipmentList = () => {
     serialNumber: ''
   });
 
+  const [addError, setAddError] = useState(''); // zašto oprema nije dodata (npr. već postoji i gde se nalazi)
+
   // Export state
   const [isExporting, setIsExporting] = useState(false);
   
@@ -406,6 +408,7 @@ const EquipmentList = () => {
   
   const handleAddEquipment = async (e) => {
     e.preventDefault();
+    setAddError('');
 
     // Serijski broj ide u kanonskom obliku (bez razmaka, mala slova), kako se i čuva
     const serialNumber = normalizeSerial(newEquipment.serialNumber);
@@ -441,7 +444,9 @@ const EquipmentList = () => {
       ]);
     } catch (error) {
       console.error('Greška pri dodavanju opreme:', error);
-      toast.error(error.response?.data?.error || 'Greška pri dodavanju opreme!');
+      // Ostaje u prozoru dok se ne ispravi, jer poruka nosi i gde se postojeća oprema nalazi
+      setAddError(error.response?.data?.error || 'Greška pri dodavanju opreme!');
+      toast.error('Oprema nije dodata');
     }
   };
   
@@ -470,7 +475,7 @@ const EquipmentList = () => {
         actions={<>
           <Btn icon={RefreshCw} onClick={handleRefresh} busy={isRefreshing || dashboardLoading || loading}>Osveži</Btn>
           <Btn icon={Warehouse} onClick={() => navigate('/virtual-warehouse')}>Virtuelni magacin</Btn>
-          <Btn icon={Plus} onClick={() => setShowAddModal(true)}>Dodaj opremu</Btn>
+          <Btn icon={Plus} onClick={() => { setAddError(''); setShowAddModal(true); }}>Dodaj opremu</Btn>
           <LinkBtn to="/equipment/upload" variant="primary" icon={Upload}>Dodaj iz Excel-a</LinkBtn>
         </>}
       />
@@ -646,6 +651,7 @@ const EquipmentList = () => {
         </>}
       >
         <form id="mx-eq-add" onSubmit={handleAddEquipment} className="sx-form">
+          {addError && <Note tone="bad" testId="add-equipment-error">{addError}</Note>}
           <Field label="Kategorija:" htmlFor="mx-eq-category">
             <Select id="mx-eq-category" onChange={handleCategoryChange} defaultValue="">
               <option value="" disabled>Izaberite kategoriju</option>
